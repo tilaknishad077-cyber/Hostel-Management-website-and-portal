@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hostel Management System</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+    }
+
+    .header {
+      background: #1e293b;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 10px;
+    }
+
+    input {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 6px;
+      border: none;
+      width: 200px;
+    }
+
+    button {
+      padding: 10px 15px;
+      background: #38bdf8;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #0ea5e9;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="header">
+  🏠 Hostel Management System (FINAL WORKING)
+</div>
+
+<div class="container">
+
+  <!-- STATS -->
+  <div class="card">
+    <h2>📊 Stats</h2>
+    <div id="stats"></div>
+  </div>
+
+  <!-- ROOMS -->
+  <div class="card">
+    <h2>🏠 Rooms</h2>
+    <button onclick="loadRooms()">Load Rooms</button>
+    <div id="rooms"></div>
+  </div>
+
+  <!-- COMPLAINT -->
+  <div class="card">
+    <h2>🧾 Complaint System (AI)</h2>
+    <input id="text" placeholder="Enter complaint">
+    <button onclick="sendComplaint()">Submit</button>
+    <div id="complaints"></div>
+  </div>
+
+  <!-- GATE PASS -->
+  <div class="card">
+    <h2>🎟️ Gate Pass</h2>
+    <input id="name" placeholder="Student Name">
+    <input id="reason" placeholder="Reason">
+    <button onclick="sendGate()">Request</button>
+    <div id="gate"></div>
+  </div>
+
+</div>
+
+<script>
+const API = "http://localhost:5000";
+
+/* LOAD STATS */
+async function loadStats(){
+  const res = await fetch(API + "/stats");
+  const data = await res.json();
+
+  document.getElementById("stats").innerHTML =
+    "Rooms: " + data.rooms + "<br>" +
+    "Complaints: " + data.complaints + "<br>" +
+    "Gate Pass: " + data.gatePass;
+}
+
+/* LOAD ROOMS */
+async function loadRooms(){
+  const res = await fetch(API + "/rooms");
+  const data = await res.json();
+
+  document.getElementById("rooms").innerHTML =
+    data.map(r =>
+      "Room " + r.roomNumber +
+      " | Capacity: " + r.capacity +
+      " | Occupied: " + r.occupied
+    ).join("<br>");
+}
+
+/* COMPLAINT */
+async function sendComplaint(){
+  const text = document.getElementById("text").value;
+
+  if(!text){
+    alert("Enter complaint");
+    return;
+  }
+
+  await fetch(API + "/complaints", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ text })
+  });
+
+  document.getElementById("text").value = "";
+  loadComplaints();
+  loadStats();
+}
+
+async function loadComplaints(){
+  const res = await fetch(API + "/complaints");
+  const data = await res.json();
+
+  document.getElementById("complaints").innerHTML =
+    data.map(c =>
+      c.text + " → " + c.category + " (" + c.priority + ")"
+    ).join("<br>");
+}
+
+/* GATE PASS */
+async function sendGate(){
+  const studentName = document.getElementById("name").value;
+  const reason = document.getElementById("reason").value;
+
+  if(!studentName || !reason){
+    alert("Fill all fields");
+    return;
+  }
+
+  await fetch(API + "/gatepass", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ studentName, reason })
+  });
+
+  document.getElementById("name").value = "";
+  document.getElementById("reason").value = "";
+
+  loadGate();
+  loadStats();
+}
+
+async function loadGate(){
+  const res = await fetch(API + "/gatepass");
+  const data = await res.json();
+
+  document.getElementById("gate").innerHTML =
+    data.map(g =>
+      g.studentName + " → " + g.reason
+    ).join("<br>");
+}
+
+/* INIT */
+loadStats();
+loadRooms();
+loadComplaints();
+loadGate();
+
+setInterval(loadStats, 3000);
+
+</script>
+
+</body>
+</html>
